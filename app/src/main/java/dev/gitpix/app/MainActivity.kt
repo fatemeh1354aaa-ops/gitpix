@@ -190,6 +190,21 @@ private fun EditorScreen(modifier: Modifier = Modifier) {
                 Icon(Icons.Default.Add, null); Text("فایل جدید")
             }
             OutlinedButton(onClick = {
+                val template = """{
+  "manifest_version": 3,
+  "name": "GitPix Extension",
+  "version": "1.0.0",
+  "description": "A Firefox extension built with GitPix"
+}"""
+                try {
+                    File(folder, "manifest.json").writeText(template, Charsets.UTF_8)
+                    refresh()
+                    name = "manifest.json"
+                    code = template
+                    status = "قالب manifest.json ساخته شد."
+                } catch (_: Exception) { status = "ساخت قالب ناموفق بود." }
+            }) { Text("قالب افزونه") }
+            OutlinedButton(onClick = {
                 try {
                     save()
                     val manifest = File(folder, "manifest.json")
