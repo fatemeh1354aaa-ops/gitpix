@@ -133,6 +133,9 @@ private fun GitPixApp() {
 
 
 @Composable
+private val gitPixEditorExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+@Composable
 private fun EditorScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val folder = remember { File(context.filesDir, "gitpix-files").apply { mkdirs() } }
@@ -154,9 +157,28 @@ private fun EditorScreen(modifier: Modifier = Modifier) {
         pendingXpi = null
     }
     var menu by remember { mutableStateOf(false) }
+    val cloudApi = remember { GitPixSupabase() }
+    val cloudProjects = remember { androidx.compose.runtime.mutableStateListOf<GitPixCloudProject>() }
+    val cloudFiles = remember { androidx.compose.runtime.mutableStateListOf<GitPixCloudFile>() }
+    var selectedCloudProject by remember { mutableStateOf<GitPixCloudProject?>(null) }
+    var cloudMenu by remember { mutableStateOf(false) }
+    var cloudBusy by remember { mutableStateOf(false) }
+    var cloudStatus by remember { mutableStateOf("برای همگام‌سازی، وارد فضای ابری شو.") }
     val languages = listOf("Python" to "py", "Kotlin" to "kt", "Java" to "java", "HTML" to "html", "JavaScript" to "js", "CSS" to "css", "XML" to "xml", "C#" to "cs", "C++" to "cpp", "Gradle" to "gradle", "JSON" to "json")
 
     fun refresh() { files = folder.listFiles()?.filter { it.isFile }?.sortedBy { it.name } ?: emptyList() }
+    fun runCloudTask(task: () -> Unit) {
+        cloudBusy = true
+        gitPixEditorExecutor.execute {
+            try { task() }
+            catch (e: Exception) {
+                val message = e.message ?: "همگام‌سازی ابری ناموفق بود."
+                androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot { cloudStatus = message }
+            } finally {
+                androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot { cloudBusy = false }
+            }
+        }
+    }
     fun save() {
         val safe = name.trim().substringAfterLast('/').substringAfterLast(92.toChar())
         if (safe.isBlank() || safe == "." || safe == "..") { status = "نام فایل معتبر نیست."; return }
@@ -184,6 +206,77 @@ private fun EditorScreen(modifier: Modifier = Modifier) {
                 }
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(enabled = !cloudBusy, onClick = {
+                if (GitPixSession.accessToken.isNullOrBlank()) {
+                    cloudStatus = "اول از بخش پروژه‌های ابری وارد حساب شو."
+                } else runCloudTask {
+                    val loaded = cloudApi.listProjects()
+                    androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+                        cloudProjects.clear()
+                        cloudProjects.addAll(loaded)
+                        if (selectedCloudProject == null) selectedCloudProject = loaded.firstOrNull()
+                        cloudStatus = if (loaded.isEmpty()) "هنوز پروژه ابری نداری." else "پروژه‌های ابری بارگذاری شدند."
+                    }
+                }
+            }) { Text("بارگذاری پروژه‌ها") }
+            Box {
+                OutlinedButton(enabled = cloudProjects.isNotEmpty(), onClick = { cloudMenu = true }) {
+                    Text(selectedCloudProject?.name ?: "انتخاب پروژه")
+                }
+                DropdownMenu(expanded = cloudMenu, onDismissRequest = { cloudMenu = false }) {
+                    cloudProjects.forEach { project ->
+                        DropdownMenuItem(text = { Text(project.name) }, onClick = {
+                            selectedCloudProject = project
+                            cloudFiles.clear()
+                            cloudMenu = false
+                        })
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(enabled = !cloudBusy && !GitPixSession.accessToken.isNullOrBlank() && selectedCloudProject != null,
+                onClick = {
+                    val project = selectedCloudProject
+                    if (project != null) runCloudTask {
+                        val cloudPath = name.trim().substringAfterLast('/').substringAfterLast(92.toChar())
+                        val ext = cloudPath.substringAfterLast('.', "txt")
+                        cloudApi.saveFile(project.id, cloudPath, ext, code)
+                        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+                            cloudStatus = "فایل در پروژه ابری ذخیره شد."
+                        }
+                    }
+                }) { Text("ذخیره در ابر") }
+            OutlinedButton(enabled = !cloudBusy && selectedCloudProject != null, onClick = {
+                val project = selectedCloudProject
+                if (project != null) runCloudTask {
+                    val loaded = cloudApi.listFiles(project.id)
+                    androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+                        cloudFiles.clear()
+                        cloudFiles.addAll(loaded)
+                        cloudStatus = "فایل‌های ابری بارگذاری شدند."
+                    }
+                }
+            }) { Text("دریافت فایل‌ها") }
+            if (cloudBusy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+        }
+        if (cloudFiles.isNotEmpty()) {
+            Column(Modifier.heightIn(max = 90.dp).verticalScroll(rememberScrollState())) {
+                cloudFiles.forEach { cloudFile ->
+                    Row(Modifier.fillMaxWidth().clickable {
+                        name = cloudFile.path
+                        code = cloudFile.content
+                        cloudStatus = "فایل ابری باز شد."
+                    }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.CloudDownload, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(cloudFile.path, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+        Text(cloudStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
             Button(onClick = { save() }) { Icon(Icons.Default.Save, null); Spacer(Modifier.width(5.dp)); Text("ذخیره") }
             OutlinedButton(onClick = { name = "new." + languages.first { it.first == language }.second; code = ""; status = "فایل جدید آماده است." }) {
