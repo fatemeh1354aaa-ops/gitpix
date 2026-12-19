@@ -132,7 +132,6 @@ private fun GitPixApp() {
 }
 
 
-@Composable
 private val gitPixEditorExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
 @Composable
