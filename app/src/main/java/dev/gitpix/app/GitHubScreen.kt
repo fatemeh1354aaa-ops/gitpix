@@ -1,5 +1,7 @@
 package dev.gitpix.app
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -7,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import java.util.concurrent.Executors
@@ -16,6 +19,7 @@ private val gitPixGitHubExecutor = Executors.newSingleThreadExecutor()
 @Composable
 fun GitHubScreen(modifier: Modifier = Modifier) {
     val api = remember { GitPixGitHub() }
+    val context = LocalContext.current
     var token by remember { mutableStateOf("") }
     var connected by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -28,6 +32,7 @@ fun GitHubScreen(modifier: Modifier = Modifier) {
     var fileText by remember { mutableStateOf("") }
     var fileSha by remember { mutableStateOf<String?>(null) }
     val repositories = remember { mutableStateListOf<GitPixGitHubRepo>() }
+    val workflowRuns = remember { mutableStateListOf<GitPixWorkflowRun>() }
 
     fun runTask(task: () -> Unit) {
         busy = true
@@ -129,6 +134,51 @@ fun GitHubScreen(modifier: Modifier = Modifier) {
                 }
                 OutlinedTextField(fileText, { fileText = it }, modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                     minLines = 5, label = { Text("محتوای فایل") })
+                Text("ساخت خروجی از مخزن", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = !busy, onClick = {
+                        runTask {
+                            val owner = repo.fullName.substringBefore("/")
+                            api.dispatchWorkflow(token.trim(), owner, repo.name, "android.yml")
+                            androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+                                status = "درخواست ساخت APK ارسال شد. چند لحظه بعد وضعیت را تازه‌سازی کن."
+                            }
+                        }
+                    }) { Text("ساخت APK") }
+                    OutlinedButton(enabled = !busy, onClick = {
+                        runTask {
+                            val owner = repo.fullName.substringBefore("/")
+                            api.dispatchWorkflow(token.trim(), owner, repo.name, "package-xpi.yml")
+                            androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+                                status = "درخواست ساخت XPI ارسال شد. چند لحظه بعد وضعیت را تازه‌سازی کن."
+                            }
+                        }
+                    }) { Text("ساخت XPI") }
+                    TextButton(enabled = !busy, onClick = {
+                        runTask {
+                            val owner = repo.fullName.substringBefore("/")
+                            val apkRuns = api.listWorkflowRuns(token.trim(), owner, repo.name, "android.yml")
+                            val xpiRuns = api.listWorkflowRuns(token.trim(), owner, repo.name, "package-xpi.yml")
+                            androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+                                workflowRuns.clear()
+                                workflowRuns.addAll((apkRuns + xpiRuns).sortedByDescending { it.id }.take(5))
+                                status = "وضعیت اجراها به‌روز شد."
+                            }
+                        }
+                    }) { Text("وضعیت") }
+                }
+                workflowRuns.forEach { run ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(
+                            "#${run.runNumber} • " + (run.conclusion.ifBlank { run.status }),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        TextButton(onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(run.htmlUrl)))
+                        }) { Text("مشاهده") }
+                    }
+                }
             }
         }
         if (busy) CircularProgressIndicator()
