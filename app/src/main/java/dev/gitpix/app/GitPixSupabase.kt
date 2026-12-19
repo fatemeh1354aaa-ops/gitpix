@@ -22,12 +22,10 @@ data class GitPixCloudFile(
 )
 
 object GitPixSession {
-    var accessToken: String?
-        get() = GitPixSession.accessToken
-        private set(value) { GitPixSession.update(value, GitPixSession.userId) }
-    var userId: String?
-        get() = GitPixSession.userId
-        private set(value) { GitPixSession.update(GitPixSession.accessToken, value) }
+    var accessToken: String? = null
+        private set
+    var userId: String? = null
+        private set
 
     fun update(token: String?, id: String?) { accessToken = token; userId = id }
     fun clear() { accessToken = null; userId = null }
@@ -37,10 +35,12 @@ class GitPixSupabase {
     private val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
     private val apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
 
-    var accessToken: String? = null
-        private set
-    var userId: String? = null
-        private set
+    var accessToken: String?
+        get() = GitPixSession.accessToken
+        private set(value) { GitPixSession.update(value, GitPixSession.userId) }
+    var userId: String?
+        get() = GitPixSession.userId
+        private set(value) { GitPixSession.update(GitPixSession.accessToken, value) }
 
     private fun request(
         path: String,
