@@ -1,9 +1,12 @@
 package dev.gitpix.app
 
 import android.os.Bundle
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,6 +14,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -29,23 +35,33 @@ class MainActivity : ComponentActivity() {
 private fun GitPixApp() {
     val dark = isSystemInDarkTheme()
     val scheme = if (dark) darkColorScheme() else lightColorScheme()
+    val browserOpen = remember { mutableStateOf(false) }
     MaterialTheme(colorScheme = scheme) {
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text("GitPix", fontWeight = FontWeight.Bold) },
+                    title = { Text(if (browserOpen.value) "مرورگر GitPix" else "GitPix", fontWeight = FontWeight.Bold) },
                     navigationIcon = {
                         Icon(Icons.Default.Code, contentDescription = null,
                             modifier = Modifier.padding(start = 16.dp))
                     },
                     actions = {
-                        IconButton(onClick = {}) {
-                            Icon(Icons.Default.Settings, contentDescription = "تنظیمات")
+                        if (browserOpen.value) {
+                            IconButton(onClick = { browserOpen.value = false }) {
+                                Icon(Icons.Default.Home, contentDescription = "خانه")
+                            }
+                        } else {
+                            IconButton(onClick = {}) {
+                                Icon(Icons.Default.Settings, contentDescription = "تنظیمات")
+                            }
                         }
                     }
                 )
             }
         ) { padding ->
+            if (browserOpen.value) {
+                BrowserScreen(Modifier.fillMaxSize().padding(padding))
+            } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(16.dp),
@@ -85,7 +101,7 @@ private fun GitPixApp() {
                 }
                 item { Text("ابزارها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
                 item { ToolCard(Icons.Default.Code, "ویرایشگر کد", "نوشتن و ویرایش فایل‌های پروژه", "به‌زودی") }
-                item { ToolCard(Icons.Default.Language, "مرورگر داخلی", "باز کردن صفحه‌ها داخل GitPix", "به‌زودی") }
+                item { ToolCard(Icons.Default.Language, "مرورگر داخلی", "باز کردن صفحه‌ها داخل GitPix", "باز کردن", onClick = { browserOpen.value = true }) }
                 item { ToolCard(Icons.Default.Cloud, "فضای ابری", "مدیریت فایل‌ها و فضای ذخیره‌سازی", "۲ گیگابایت؛ در حال برنامه‌ریزی") }
                 item { ToolCard(Icons.Default.SmartToy, "دستیار کدنویسی", "کمک برای فهم و نوشتن کد", "به‌زودی") }
                 item { ToolCard(Icons.Default.Android, "ساخت APK", "ساخت نسخه اندرویدی از پروژه", "به‌زودی") }
@@ -97,14 +113,78 @@ private fun GitPixApp() {
                         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
                 }
             }
+            }
         }
     }
 }
 
 @Composable
-private fun ToolCard(icon: ImageVector, title: String, subtitle: String, status: String) {
+private fun BrowserScreen(modifier: Modifier = Modifier) {
+    val address = remember { mutableStateOf("https://www.google.com") }
+    val webView = remember { mutableStateOf<WebView?>(null) }
+    Column(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = address.value,
+                onValueChange = { address.value = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                label = { Text("آدرس یا جستجو") }
+            )
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = {
+                val raw = address.value.trim()
+                val target = if (raw.startsWith("http://") || raw.startsWith("https://")) raw
+                    else if (raw.contains(".") && !raw.contains(" ")) "https://$raw"
+                    else "https://www.google.com/search?q=" + java.net.URLEncoder.encode(raw, "UTF-8")
+                webView.value?.loadUrl(target)
+            }) { Text("برو") }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(onClick = { if (webView.value?.canGoBack() == true) webView.value?.goBack() }) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "قبلی")
+            }
+            OutlinedButton(onClick = { if (webView.value?.canGoForward() == true) webView.value?.goForward() }) {
+                Icon(Icons.Default.ArrowForward, contentDescription = "بعدی")
+            }
+            OutlinedButton(onClick = { webView.value?.reload() }) {
+                Icon(Icons.Default.Refresh, contentDescription = "بارگذاری مجدد")
+            }
+        }
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { context ->
+                WebView(context).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    webViewClient = WebViewClient()
+                    loadUrl(address.value)
+                    webView.value = this
+                }
+            },
+            update = { webView.value = it }
+        )
+    }
+}
+
+@Composable
+private fun ToolCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    status: String,
+    onClick: (() -> Unit)? = null
+) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(
+            if (onClick != null) Modifier.clickable { onClick() } else Modifier
+        ),
         shape = RoundedCornerShape(16.dp)
     ) {
         Row(
