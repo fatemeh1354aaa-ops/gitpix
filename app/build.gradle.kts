@@ -14,16 +14,13 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "SUPABASE_URL", "\"https://xlhtmoegjbeomtodwmei.supabase.co\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_GSzmJ22Aw1Jel5fLaUzGUw_h7YDlUMS\"")
     }
 
     buildFeatures {
         compose = true
         buildConfig = true
-    }
-
-    defaultConfig {
-        buildConfigField("String", "SUPABASE_URL", "\"https://xlhtmoegjbeomtodwmei.supabase.co\"")
-        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_GSzmJ22Aw1Jel5fLaUzGUw_h7YDlUMS\"")
     }
 }
 
