@@ -1,0 +1,54 @@
+name: Package Firefox XPI
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "manifest.json"
+      - "**/*.js"
+      - "**/*.html"
+      - "**/*.css"
+      - "**/*.json"
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate manifest and package XPI
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import zipfile
+
+          with open("manifest.json", encoding="utf-8") as handle:
+              manifest = json.load(handle)
+
+          if manifest.get("manifest_version") not in (2, 3):
+              raise SystemExit("manifest_version must be 2 or 3")
+          if not manifest.get("name") or not manifest.get("version"):
+              raise SystemExit("manifest.json needs name and version")
+
+          os.makedirs("dist", exist_ok=True)
+          output = os.path.join("dist", "GitPix-extension.xpi")
+          excluded = {".git", ".github", ".gradle", "build", "dist", ".idea"}
+          with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+              for root, dirs, files in os.walk("."):
+                  dirs[:] = [d for d in dirs if d not in excluded]
+                  for filename in files:
+                      full_path = os.path.join(root, filename)
+                      if full_path == output or filename.endswith(".xpi"):
+                          continue
+                      archive.write(full_path, os.path.relpath(full_path, "."))
+          print("Created", output)
+          PY
+
+      - name: Upload XPI
+        uses: actions/upload-artifact@v4
+        with:
+          name: GitPix-XPI
+          path: dist/GitPix-extension.xpi
+          if-no-files-found: error
