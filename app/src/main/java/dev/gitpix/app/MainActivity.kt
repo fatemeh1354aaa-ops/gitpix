@@ -69,6 +69,7 @@ private fun GitPixApp() {
             when (screen) {
                 "browser" -> BrowserScreen(Modifier.fillMaxSize().padding(padding))
                 "editor" -> EditorScreen(Modifier.fillMaxSize().padding(padding))
+                "cloud" -> SupabaseScreen(Modifier.fillMaxSize().padding(padding))
                 else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
