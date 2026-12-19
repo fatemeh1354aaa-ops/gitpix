@@ -55,7 +55,7 @@ class GitPixSupabase {
         }
     }
 
-    fun signIn(email: String, password: String) {
+    fun signOut() {\n        accessToken = null\n        userId = null\n    }\n\n    fun signIn(email: String, password: String) {
         val data = JSONObject().put("email", email).put("password", password)
         val result = JSONObject(request("/auth/v1/token?grant_type=password", "POST", data, token = null))
         accessToken = result.getString("access_token")
