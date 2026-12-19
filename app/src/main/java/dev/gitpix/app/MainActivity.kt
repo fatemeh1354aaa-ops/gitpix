@@ -48,7 +48,7 @@ private fun GitPixApp() {
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text(when (screen) { "browser" -> "مرورگر دامنه‌های GitPix"; "editor" -> "ویرایشگر کد"; "cloud" -> "فضای ابری GitPix"; else -> "GitPix" }, fontWeight = FontWeight.Bold) },
+                    title = { Text(when (screen) { "browser" -> "مرورگر دامنه‌های GitPix"; "editor" -> "ویرایشگر کد"; "cloud" -> "فضای ابری GitPix"; "github" -> "مدیریت GitHub"; else -> "GitPix" }, fontWeight = FontWeight.Bold) },
                     navigationIcon = {
                         Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.padding(start = 16.dp))
                     },
@@ -70,6 +70,7 @@ private fun GitPixApp() {
                 "browser" -> BrowserScreen(Modifier.fillMaxSize().padding(padding))
                 "editor" -> EditorScreen(Modifier.fillMaxSize().padding(padding))
                 "cloud" -> SupabaseScreen(Modifier.fillMaxSize().padding(padding))
+                "github" -> GitHubScreen(Modifier.fillMaxSize().padding(padding))
                 else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
@@ -96,10 +97,10 @@ private fun GitPixApp() {
                                 Spacer(Modifier.height(10.dp))
                                 Text("مخزن‌های من", style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                                Text("هنوز مخزنی به برنامه وصل نشده.",
+                                Text("مخزن‌های GitHub را مدیریت کن.",
                                     color = MaterialTheme.colorScheme.onPrimaryContainer)
                                 Spacer(Modifier.height(12.dp))
-                                Button(onClick = {}, enabled = false) { Text("اتصال GitHub (به‌زودی)") }
+                                Button(onClick = { screen = "github" }) { Text("اتصال GitHub") }
                             }
                         }
                     }
