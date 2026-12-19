@@ -109,6 +109,7 @@ class GitPixSupabase {
             .put("name", name)
             .put("slug", slug)
             .put("description", description)
+            .put("visibility", "private")
         val response = JSONArray(request(
             "/rest/v1/gitpix_projects?select=id,name,slug,description",
             "POST",
