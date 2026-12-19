@@ -143,7 +143,7 @@ fun SupabaseScreen(modifier: Modifier = Modifier) {
                     }
                 }) { Text("تازه‌سازی") }
                 TextButton(enabled = !busy, onClick = {
-                    api.accessToken = null
+                    api.signOut()
                     signedIn = false
                     projects.clear()
                     status = "از حساب خارج شدی."
