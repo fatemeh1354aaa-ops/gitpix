@@ -13,6 +13,14 @@ data class GitPixCloudProject(
     val description: String
 )
 
+data class GitPixCloudFile(
+    val id: String,
+    val projectId: String,
+    val path: String,
+    val language: String,
+    val content: String
+)
+
 class GitPixSupabase {
     private val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
     private val apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
@@ -46,7 +54,10 @@ class GitPixSupabase {
             val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
             val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (connection.responseCode !in 200..299) {
-                val message = try { JSONObject(response).optString("msg").ifBlank { JSONObject(response).optString("message") } } catch (_: Exception) { response }
+                val message = try {
+                    val error = JSONObject(response)
+                    error.optString("message").ifBlank { error.optString("msg") }.ifBlank { error.optString("details") }
+                } catch (_: Exception) { response }
                 throw IllegalStateException(message.ifBlank { "خطای ارتباط با سرور (${connection.responseCode})" })
             }
             return response
@@ -55,7 +66,12 @@ class GitPixSupabase {
         }
     }
 
-    fun signOut() {\n        accessToken = null\n        userId = null\n    }\n\n    fun signIn(email: String, password: String) {
+    fun signOut() {
+        accessToken = null
+        userId = null
+    }
+
+    fun signIn(email: String, password: String) {
         val data = JSONObject().put("email", email).put("password", password)
         val result = JSONObject(request("/auth/v1/token?grant_type=password", "POST", data, token = null))
         accessToken = result.getString("access_token")
@@ -77,12 +93,7 @@ class GitPixSupabase {
         val array = JSONArray(response)
         return (0 until array.length()).map { i ->
             val item = array.getJSONObject(i)
-            GitPixCloudProject(
-                item.getString("id"),
-                item.getString("name"),
-                item.getString("slug"),
-                item.optString("description")
-            )
+            GitPixCloudProject(item.getString("id"), item.getString("name"), item.getString("slug"), item.optString("description"))
         }
     }
 
@@ -106,5 +117,43 @@ class GitPixSupabase {
         ))
         val item = response.getJSONObject(0)
         return GitPixCloudProject(item.getString("id"), item.getString("name"), item.getString("slug"), item.optString("description"))
+    }
+
+    fun listFiles(projectId: String): List<GitPixCloudFile> {
+        val encodedId = URLEncoder.encode(projectId, "UTF-8")
+        val response = request("/rest/v1/gitpix_files?select=id,project_id,path,language,content&project_id=eq.$encodedId&order=path.asc")
+        val array = JSONArray(response)
+        return (0 until array.length()).map { i ->
+            val item = array.getJSONObject(i)
+            GitPixCloudFile(
+                item.getString("id"),
+                item.getString("project_id"),
+                item.getString("path"),
+                item.optString("language", "text"),
+                item.optString("content")
+            )
+        }
+    }
+
+    fun saveFile(projectId: String, path: String, language: String, content: String) {
+        require(path.isNotBlank() && !path.startsWith("/") && !path.split("/").any { it == ".." }) {
+            "مسیر فایل معتبر نیست."
+        }
+        val body = JSONObject()
+            .put("project_id", projectId)
+            .put("path", path)
+            .put("language", language)
+            .put("content", content)
+        request(
+            "/rest/v1/gitpix_files?on_conflict=project_id,path",
+            "POST",
+            body,
+            prefer = "resolution=merge-duplicates,return=minimal"
+        )
+    }
+
+    fun deleteFile(fileId: String) {
+        val encodedId = URLEncoder.encode(fileId, "UTF-8")
+        request("/rest/v1/gitpix_files?id=eq.$encodedId", "DELETE")
     }
 }
