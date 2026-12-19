@@ -48,7 +48,7 @@ private fun GitPixApp() {
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text(when (screen) { "browser" -> "مرورگر دامنه‌های GitPix"; "editor" -> "ویرایشگر کد"; else -> "GitPix" }, fontWeight = FontWeight.Bold) },
+                    title = { Text(when (screen) { "browser" -> "مرورگر دامنه‌های GitPix"; "editor" -> "ویرایشگر کد"; "cloud" -> "فضای ابری GitPix"; else -> "GitPix" }, fontWeight = FontWeight.Bold) },
                     navigationIcon = {
                         Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.padding(start = 16.dp))
                     },
@@ -105,7 +105,7 @@ private fun GitPixApp() {
                     item { Text("ابزارها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
                     item { ToolCard(Icons.Default.Code, "ویرایشگر کد", "ساخت، بازکردن و ذخیره فایل‌های کد", "باز کردن", onClick = { screen = "editor" }) }
                     item { ToolCard(Icons.Default.Language, "مرورگر دامنه‌های GitPix", "فقط دامنه‌های مجازی GitPix", "باز کردن", onClick = { screen = "browser" }) }
-                    item { ToolCard(Icons.Default.Cloud, "فضای ابری", "مدیریت فایل‌ها و فضای ذخیره‌سازی", "۲ گیگابایت؛ در حال برنامه‌ریزی") }
+                    item { ToolCard(Icons.Default.Cloud, "پروژه‌های ابری", "ورود، ساخت و همگام‌سازی پروژه‌ها با Supabase", "باز کردن", onClick = { screen = "cloud" }) }
                     item { ToolCard(Icons.Default.SmartToy, "دستیار کدنویسی", "کمک برای فهم و نوشتن کد", "به‌زودی") }
                     item { ToolCard(Icons.Default.Android, "ساخت APK", "ساخت نسخه اندرویدی از پروژه", "به‌زودی") }
                     item { ToolCard(Icons.Default.Extension, "ساخت XPI", "خروجی افزونه فایرفاکس", "به‌زودی") }
