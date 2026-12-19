@@ -59,12 +59,12 @@ class GitPixGitHub {
         }
     }
 
-    fun createRepository(token: String, name: String, description: String, private: Boolean): GitPixGitHubRepo {
+    fun createRepository(token: String, name: String, description: String, isPrivate: Boolean): GitPixGitHubRepo {
         require(name.matches(Regex("[A-Za-z0-9_.-]{1,100}"))) { "نام مخزن معتبر نیست." }
         val body = JSONObject()
             .put("name", name)
             .put("description", description)
-            .put("private", private)
+            .put("private", isPrivate)
             .put("auto_init", true)
         val item = JSONObject(request(token, "/user/repos", "POST", body))
         return GitPixGitHubRepo(
