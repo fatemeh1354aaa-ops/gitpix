@@ -7,6 +7,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,6 +27,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import java.io.File
+import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import org.json.JSONObject
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -133,6 +139,18 @@ private fun EditorScreen(modifier: Modifier = Modifier) {
     var status by remember { mutableStateOf("فایل‌ها در حافظه داخلی برنامه ذخیره می‌شوند.") }
     var files by remember { mutableStateOf(folder.listFiles()?.filter { it.isFile }?.sortedBy { it.name } ?: emptyList()) }
     var language by remember { mutableStateOf("Python") }
+    var pendingXpi by remember { mutableStateOf<File?>(null) }
+    val saveXpiLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-xpinstall")) { uri ->
+        val source = pendingXpi
+        if (uri != null && source != null) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { output -> source.inputStream().use { it.copyTo(output) } }
+                status = "افزونه XPI ذخیره شد."
+            } catch (_: Exception) { status = "ذخیره فایل XPI ناموفق بود." }
+        }
+        pendingXpi?.delete()
+        pendingXpi = null
+    }
     var menu by remember { mutableStateOf(false) }
     val languages = listOf("Python" to "py", "Kotlin" to "kt", "Java" to "java", "HTML" to "html", "JavaScript" to "js", "CSS" to "css", "XML" to "xml", "C#" to "cs", "C++" to "cpp", "Gradle" to "gradle", "JSON" to "json")
 
@@ -169,6 +187,28 @@ private fun EditorScreen(modifier: Modifier = Modifier) {
             OutlinedButton(onClick = { name = "new." + languages.first { it.first == language }.second; code = ""; status = "فایل جدید آماده است." }) {
                 Icon(Icons.Default.Add, null); Text("فایل جدید")
             }
+            OutlinedButton(onClick = {
+                try {
+                    save()
+                    val manifest = File(folder, "manifest.json")
+                    require(manifest.isFile) { "برای ساخت XPI ابتدا فایل manifest.json بساز." }
+                    val json = JSONObject(manifest.readText(Charsets.UTF_8))
+                    require(json.optInt("manifest_version") in 2..3) { "manifest_version باید 2 یا 3 باشد." }
+                    require(json.optString("name").isNotBlank() && json.optString("version").isNotBlank()) { "نام و نسخه افزونه در manifest لازم است." }
+                    val output = File(context.cacheDir, "gitpix-addon-" + System.currentTimeMillis() + ".xpi")
+                    ZipOutputStream(FileOutputStream(output)).use { zip ->
+                        folder.walkTopDown().filter { it.isFile && it.extension.lowercase() != "xpi" }.forEach { file ->
+                            val relative = file.relativeTo(folder).invariantSeparatorsPath
+                            zip.putNextEntry(ZipEntry(relative))
+                            file.inputStream().use { it.copyTo(zip) }
+                            zip.closeEntry()
+                        }
+                    }
+                    pendingXpi = output
+                    saveXpiLauncher.launch("GitPix-addon.xpi")
+                    status = "بسته افزونه آماده است؛ محل ذخیره را انتخاب کن."
+                } catch (e: Exception) { status = e.message ?: "ساخت XPI ناموفق بود." }
+            }) { Text("ساخت XPI") }
         }
         OutlinedTextField(
             value = code, onValueChange = { code = it },
