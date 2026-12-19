@@ -21,6 +21,18 @@ data class GitPixCloudFile(
     val content: String
 )
 
+object GitPixSession {
+    var accessToken: String?
+        get() = GitPixSession.accessToken
+        private set(value) { GitPixSession.update(value, GitPixSession.userId) }
+    var userId: String?
+        get() = GitPixSession.userId
+        private set(value) { GitPixSession.update(GitPixSession.accessToken, value) }
+
+    fun update(token: String?, id: String?) { accessToken = token; userId = id }
+    fun clear() { accessToken = null; userId = null }
+}
+
 class GitPixSupabase {
     private val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
     private val apiKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
@@ -67,8 +79,7 @@ class GitPixSupabase {
     }
 
     fun signOut() {
-        accessToken = null
-        userId = null
+        GitPixSession.clear()
     }
 
     fun signIn(email: String, password: String) {
