@@ -19,6 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import java.io.File
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,18 +41,18 @@ class MainActivity : ComponentActivity() {
 private fun GitPixApp() {
     val dark = isSystemInDarkTheme()
     val scheme = if (dark) darkColorScheme() else lightColorScheme()
-    val browserOpen = remember { mutableStateOf(false) }
+    var screen by remember { mutableStateOf("home") }
     MaterialTheme(colorScheme = scheme) {
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text(if (browserOpen.value) "مرورگر دامنه‌های GitPix" else "GitPix", fontWeight = FontWeight.Bold) },
+                    title = { Text(when (screen) { "browser" -> "مرورگر دامنه‌های GitPix"; "editor" -> "ویرایشگر کد"; else -> "GitPix" }, fontWeight = FontWeight.Bold) },
                     navigationIcon = {
                         Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.padding(start = 16.dp))
                     },
                     actions = {
-                        if (browserOpen.value) {
-                            IconButton(onClick = { browserOpen.value = false }) {
+                        if (screen != "home") {
+                            IconButton(onClick = { screen = "home" }) {
                                 Icon(Icons.Default.Home, contentDescription = "خانه")
                             }
                         } else {
@@ -60,9 +64,10 @@ private fun GitPixApp() {
                 )
             }
         ) { padding ->
-            if (browserOpen.value) {
-                BrowserScreen(Modifier.fillMaxSize().padding(padding))
-            } else {
+            when (screen) {
+                "browser" -> BrowserScreen(Modifier.fillMaxSize().padding(padding))
+                "editor" -> EditorScreen(Modifier.fillMaxSize().padding(padding))
+                else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
                     contentPadding = PaddingValues(16.dp),
@@ -96,8 +101,8 @@ private fun GitPixApp() {
                         }
                     }
                     item { Text("ابزارها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
-                    item { ToolCard(Icons.Default.Code, "ویرایشگر کد", "نوشتن و ویرایش فایل‌های پروژه", "به‌زودی") }
-                    item { ToolCard(Icons.Default.Language, "مرورگر دامنه‌های GitPix", "فقط دامنه‌های مجازی GitPix", "باز کردن", onClick = { browserOpen.value = true }) }
+                    item { ToolCard(Icons.Default.Code, "ویرایشگر کد", "ساخت، بازکردن و ذخیره فایل‌های کد", "باز کردن", onClick = { screen = "editor" }) }
+                    item { ToolCard(Icons.Default.Language, "مرورگر دامنه‌های GitPix", "فقط دامنه‌های مجازی GitPix", "باز کردن", onClick = { screen = "browser" }) }
                     item { ToolCard(Icons.Default.Cloud, "فضای ابری", "مدیریت فایل‌ها و فضای ذخیره‌سازی", "۲ گیگابایت؛ در حال برنامه‌ریزی") }
                     item { ToolCard(Icons.Default.SmartToy, "دستیار کدنویسی", "کمک برای فهم و نوشتن کد", "به‌زودی") }
                     item { ToolCard(Icons.Default.Android, "ساخت APK", "ساخت نسخه اندرویدی از پروژه", "به‌زودی") }
@@ -108,6 +113,77 @@ private fun GitPixApp() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
                     }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun EditorScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val folder = remember { File(context.filesDir, "gitpix-files").apply { mkdirs() } }
+    var name by remember { mutableStateOf("main.py") }
+    var code by remember { mutableStateOf("# Write your code here\n") }
+    var status by remember { mutableStateOf("فایل‌ها در حافظه داخلی برنامه ذخیره می‌شوند.") }
+    var files by remember { mutableStateOf(folder.listFiles()?.filter { it.isFile }?.sortedBy { it.name } ?: emptyList()) }
+    var language by remember { mutableStateOf("Python") }
+    var menu by remember { mutableStateOf(false) }
+    val languages = listOf("Python" to "py", "Kotlin" to "kt", "Java" to "java", "HTML" to "html", "JavaScript" to "js", "CSS" to "css", "XML" to "xml", "C#" to "cs", "C++" to "cpp", "Gradle" to "gradle", "JSON" to "json")
+
+    fun refresh() { files = folder.listFiles()?.filter { it.isFile }?.sortedBy { it.name } ?: emptyList() }
+    fun save() {
+        val safe = name.trim().substringAfterLast('/').substringAfterLast(92.toChar())
+        if (safe.isBlank() || safe == "." || safe == "..") { status = "نام فایل معتبر نیست."; return }
+        try {
+            File(folder, safe).writeText(code, Charsets.UTF_8)
+            name = safe
+            refresh()
+            status = "فایل " + safe + " ذخیره شد."
+        } catch (e: Exception) { status = "ذخیره فایل ناموفق بود." }
+    }
+
+    Column(modifier.padding(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(name, { name = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("نام فایل") })
+            Box {
+                OutlinedButton(onClick = { menu = true }) { Text(language) }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    languages.forEach { pair ->
+                        DropdownMenuItem(text = { Text(pair.first) }, onClick = {
+                            language = pair.first
+                            if (!name.contains(".")) name += "." + pair.second
+                            menu = false
+                        })
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+            Button(onClick = { save() }) { Icon(Icons.Default.Save, null); Spacer(Modifier.width(5.dp)); Text("ذخیره") }
+            OutlinedButton(onClick = { name = "new." + languages.first { it.first == language }.second; code = ""; status = "فایل جدید آماده است." }) {
+                Icon(Icons.Default.Add, null); Text("فایل جدید")
+            }
+        }
+        OutlinedTextField(
+            value = code, onValueChange = { code = it },
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            label = { Text("کد") }, placeholder = { Text("کدت رو اینجا بنویس…") },
+            textStyle = MaterialTheme.typography.bodyMedium
+        )
+        Text(status, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
+        Text("فایل‌های ذخیره‌شده", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (files.isEmpty()) Text("هنوز فایلی ذخیره نکردی.")
+        else Column(Modifier.heightIn(max = 125.dp).verticalScroll(rememberScrollState())) {
+            files.forEach { file ->
+                Row(Modifier.fillMaxWidth().clickable {
+                    try { name = file.name; code = file.readText(Charsets.UTF_8); status = "فایل باز شد." }
+                    catch (e: Exception) { status = "باز کردن فایل ناموفق بود." }
+                }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.InsertDriveFile, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(file.name)
                 }
             }
         }
