@@ -14,6 +14,14 @@ data class GitPixGitHubRepo(
     val htmlUrl: String
 )
 
+data class GitPixWorkflowRun(
+    val id: Long,
+    val runNumber: Int,
+    val status: String,
+    val conclusion: String,
+    val htmlUrl: String
+)
+
 class GitPixGitHub {
     private val apiBase = "https://api.github.com"
 
@@ -71,6 +79,28 @@ class GitPixGitHub {
             item.getString("name"), item.getString("full_name"), item.optString("description"),
             item.optBoolean("private"), item.getString("html_url")
         )
+    }
+
+    fun dispatchWorkflow(token: String, owner: String, repo: String, workflowFile: String, branch: String = "main") {
+        val safeFile = URLEncoder.encode(workflowFile, "UTF-8")
+        val body = JSONObject().put("ref", branch)
+        request(token, "/repos/$owner/$repo/actions/workflows/$safeFile/dispatches", "POST", body)
+    }
+
+    fun listWorkflowRuns(token: String, owner: String, repo: String, workflowFile: String): List<GitPixWorkflowRun> {
+        val safeFile = URLEncoder.encode(workflowFile, "UTF-8")
+        val response = JSONObject(request(token, "/repos/$owner/$repo/actions/workflows/$safeFile/runs?per_page=5"))
+        val array = response.optJSONArray("workflow_runs") ?: JSONArray()
+        return (0 until array.length()).map { i ->
+            val item = array.getJSONObject(i)
+            GitPixWorkflowRun(
+                item.getLong("id"),
+                item.optInt("run_number"),
+                item.optString("status"),
+                item.optString("conclusion"),
+                item.optString("html_url")
+            )
+        }
     }
 
     fun getFile(token: String, owner: String, repo: String, path: String): Pair<String, String> {
