@@ -333,15 +333,14 @@ private fun BrowserScreen(modifier: Modifier = Modifier) {
                 WebView(context).apply {
                     settings.javaScriptEnabled = false
                     settings.domStorageEnabled = false
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
+                    settings.blockNetworkLoads = true
                     webViewClient = object : WebViewClient() {
-                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                            return normalizeGitPixDomain(request.url.host.orEmpty()) == null
-                        }
+                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
 
-                        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                            return if (normalizeGitPixDomain(request.url.host.orEmpty()) == null) {
-                                WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), null)
-                            } else null
+                        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
+                            return WebResourceResponse("text/plain", "UTF-8", 403, "Network disabled in GitPix virtual browser", emptyMap(), null)
                         }
                     }
                     webView.value = this
