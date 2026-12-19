@@ -116,8 +116,8 @@ private fun GitPixApp() {
                     item { ToolCard(Icons.Default.Language, "مرورگر دامنه‌های GitPix", "فقط دامنه‌های مجازی GitPix", "باز کردن", onClick = { screen = "browser" }) }
                     item { ToolCard(Icons.Default.Cloud, "پروژه‌های ابری", "ورود، ساخت و همگام‌سازی پروژه‌ها با Supabase", "باز کردن", onClick = { screen = "cloud" }) }
                     item { ToolCard(Icons.Default.SmartToy, "دستیار کدنویسی", "مدل متن‌باز Kimi برای کمک به کدنویسی", "باز کردن", onClick = { screen = "ai" }) }
-                    item { ToolCard(Icons.Default.Android, "ساخت APK", "ساخت نسخه اندرویدی از پروژه", "به‌زودی") }
-                    item { ToolCard(Icons.Default.Extension, "ساخت XPI", "خروجی افزونه فایرفاکس", "به‌زودی") }
+                    item { ToolCard(Icons.Default.Android, "ساخت APK", "اجرای workflow ساخت در مخزن GitHub", "باز کردن", onClick = { screen = "github" }) }
+                    item { ToolCard(Icons.Default.Extension, "ساخت XPI", "بسته‌بندی افزونه از فایل‌های ویرایشگر", "باز کردن", onClick = { screen = "editor" }) }
                     item {
                         Text("نسخه ۰٫۱٫۰ • پوسته هماهنگ با تنظیم دستگاه",
                             style = MaterialTheme.typography.bodySmall,
