@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GitPixApp() {
     val dark = isSystemInDarkTheme()
