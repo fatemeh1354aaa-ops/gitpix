@@ -49,7 +49,7 @@ fun GitHubScreen(modifier: Modifier = Modifier) {
 
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("اتصال GitHub", style = MaterialTheme.typography.headlineSmall)
-        Text("توکن فقط تا زمان بسته‌شدن برنامه در حافظه می‌ماند و در فایل‌ها ذخیره نمی‌شود.",
+        Text("توکن فقط تا زمان بسته‌شدن برنامه در حافظه می‌ماند و در فایل‌ها ذخیره نمی‌شود. برای ساخت APK و XPI، دسترسی Actions: write هم لازم است.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!connected) {
             OutlinedTextField(
