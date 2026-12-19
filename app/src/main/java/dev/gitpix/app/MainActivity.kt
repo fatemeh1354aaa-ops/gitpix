@@ -54,7 +54,7 @@ private fun GitPixApp() {
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text(when (screen) { "browser" -> "مرورگر دامنه‌های GitPix"; "editor" -> "ویرایشگر کد"; "cloud" -> "فضای ابری GitPix"; "github" -> "مدیریت GitHub"; else -> "GitPix" }, fontWeight = FontWeight.Bold) },
+                    title = { Text(when (screen) { "browser" -> "مرورگر دامنه‌های GitPix"; "editor" -> "ویرایشگر کد"; "cloud" -> "فضای ابری GitPix"; "github" -> "مدیریت GitHub"; "ai" -> "دستیار کدنویسی"; else -> "GitPix" }, fontWeight = FontWeight.Bold) },
                     navigationIcon = {
                         Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.padding(start = 16.dp))
                     },
@@ -77,6 +77,7 @@ private fun GitPixApp() {
                 "editor" -> EditorScreen(Modifier.fillMaxSize().padding(padding))
                 "cloud" -> SupabaseScreen(Modifier.fillMaxSize().padding(padding))
                 "github" -> GitHubScreen(Modifier.fillMaxSize().padding(padding))
+                "ai" -> AiScreen(Modifier.fillMaxSize().padding(padding), onOpenCloud = { screen = "cloud" })
                 else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
@@ -114,7 +115,7 @@ private fun GitPixApp() {
                     item { ToolCard(Icons.Default.Code, "ویرایشگر کد", "ساخت، بازکردن و ذخیره فایل‌های کد", "باز کردن", onClick = { screen = "editor" }) }
                     item { ToolCard(Icons.Default.Language, "مرورگر دامنه‌های GitPix", "فقط دامنه‌های مجازی GitPix", "باز کردن", onClick = { screen = "browser" }) }
                     item { ToolCard(Icons.Default.Cloud, "پروژه‌های ابری", "ورود، ساخت و همگام‌سازی پروژه‌ها با Supabase", "باز کردن", onClick = { screen = "cloud" }) }
-                    item { ToolCard(Icons.Default.SmartToy, "دستیار کدنویسی", "کمک برای فهم و نوشتن کد", "به‌زودی") }
+                    item { ToolCard(Icons.Default.SmartToy, "دستیار کدنویسی", "مدل متن‌باز Kimi برای کمک به کدنویسی", "باز کردن", onClick = { screen = "ai" }) }
                     item { ToolCard(Icons.Default.Android, "ساخت APK", "ساخت نسخه اندرویدی از پروژه", "به‌زودی") }
                     item { ToolCard(Icons.Default.Extension, "ساخت XPI", "خروجی افزونه فایرفاکس", "به‌زودی") }
                     item {
